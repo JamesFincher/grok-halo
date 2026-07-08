@@ -1,26 +1,44 @@
-# Grok-Halo Repository
-dark-code/dark-hat
-*~
-
-# Python
+# Python standard
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
+*.pyc
+*.pyo
 *.egg-info/
 dist/
 build/
+*.egg
+venv/
+.venv/
+*.so
 
-# Halo runtime artifacts (per-project, not repo-versioned)
-.halo/evidence/
-.halo/scores/archive/
-.halo/trajectories/archive/
-.halo/passk/
-.halo/sandbox/
+# Node / JS (common companion)
+node_modules/
+.next/
+out/
 
-# User-level Grok skills (not version-controlled)
-.grok/skills/user/
+# Environment
+.env
+.env.local
+.env.*.local
 
-# OS
+# OS artifacts
 .DS_Store
 Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Grok-Halo specific — do NOT ignore .halo/ (evidence/trajectories/scores live there)
+# But ignore generated artifacts that shouldn't be tracked:
+.halo/dashboard/baselines.json
+.halo/worktrees/*
+
+# Grok-Build specific: user skill overrides are local-only
+.grok/skills/user/
+
+# Build artifacts
+*.tsbuildinfo
+*.js.map

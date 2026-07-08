@@ -1,234 +1,248 @@
-# Grok-Halo 🔮🔄
+# Grok-Halo
 
-**Autonomous AI build engine for Grok Build.** Ported from Devin-Halo. Grok-native.
+> **An autonomous build loop for the Grok Build architecture.**
+> Point it at any project. It studies, builds, tests, verifies, and deploys checkpoints — one story at a time.
+>
+> Inspired by [loop-engineering](https://github.com/cobusgreyling/loop-engineering).
+> Adapted from [Devin-Halo](https://github.com/JamesFincher/devin-halo) for the Grok Build runtime on Hermes Agent.
+>
+> **Voice**: Dark. Direct. Evidence-first. No vibes.
 
-Grok-Halo is a Ralph Loop system that takes a project from a PRD to deployed checkpoints — story by story, with typed evidence certificates, economic governance, parallel subagent verification, and no-progress detection. It runs on [Grok Build](https://x.ai) (CLI, headless, or API).
+## What This Is
 
-## Why Grok-Halo?
+Grok-Halo is an autonomous build loop that runs on the **Grok Build** skill system inside **Hermes Agent**. It doesn't just prompt — it **studies your project deeply, builds story-by-story with TDD, verifies each story with an independent subagent, deploys checkpoints you can watch in real time, and critiques itself afterward so the next cycle gets smarter.**
 
-| Devin-Halo Problem | Grok-Halo Solution |
-|-------------------|-------------------|
-| Devin CLI required auth token | Grok Build: `curl -fsSL https://x.ai/cli/install.sh \| bash` — free, no OAuth |
-| No native parallelism | Grok spawn: up to 8 parallel subagents with worktree isolation |
-| No /goal mode | Grok /goal: built-in verification checklists |
-| Cloud-locked | Grok runs locally, headless, or API — you own the infra |
-| Proprietary format | Grok uses open Agent Skills spec (agentskills.io) |
+It works with:
+- **Design docs only** — a PRD and an empty folder
+- **Half-built projects** — existing code that needs features completed
+- **Production codebases** — established projects that need new work
 
-## Quick Start
-
-```bash
-# 1. Install Grok Build
-curl -fsSL https://x.ai/cli/install.sh | bash
-
-# 2. Clone Grok-Halo
-git clone https://github.com/JamesFincher/grok-halo.git
-cd grok-halo
-
-# 3. Setup (copies skills, creates .halo/, verifies install)
-bash setup-grok-halo.sh
-
-# 4. Initialize a project
-grok halo-init                          # interactive
-# OR headless:
-grok -p "$(cat .grok/skills/halo-init/skill.md)"
-
-# 5. Run the build loop
-bash grok-halo-runner.sh
-
-# 6. Single /goal cycle (cron-friendly)
-grok goal "Run halo-build on $(pwd) — TDD, verify, deploy preview"
-```
+It detects your tech stack, build system, test runner, deployment platform, and risk areas — then fine-tunes the build loop accordingly.
 
 ## Architecture
 
 ```
-grok-halo/
-├── AGENTS.md                    # Grok-native rules, denied ops, subagent mappings
-├── HALO.md                      # Config (spend, cycles, denylist, model)
-├── STATE.md                     # Story backlog, critique history, failure patterns
-├── halo-budget.md               # Economic governance thresholds
-├── HALO-FIRST-CYCLE.md          # First-run guide
-├── README.md                    # This file
-├── .gitignore
-│
-├── .grok/
-│   ├── skills/                  # Grok-native skills (auto-discovered)
-│   │   ├── halo-init/           # Deep study + grill + risk assessment
-│   │   ├── halo-build/          # /goal build loop with subagent orchestration
-│   │   ├── halo-verify/         # Parallel verifier subagent
-│   │   ├── halo-triage/         # Daily health report
-│   │   ├── halo-ci-sweeper/     # CI failure scanning
-│   │   ├── halo-handoff/        # Headless/API handoff
-│   │   └── halo-golden-trajectory/  # Step sequence recording + drift detection
-│   ├── templates/skills/        # Copy-on-install templates
-│   └── config/                  # Grok-Halo config
-│
-├── grok-halo-runner.sh          # Headless /goal orchestration loop
-├── setup-grok-halo.sh           # Installer
-├── halo-passk.sh                # pass^k reliability testing
-├── halo-regression-dashboard.py # Regression tracker
-│
-└── .halo/                       # Runtime state
-    ├── evidence/                # Typed evidence certificates
-    ├── scores/                  # Six-dimension per-cycle scores
-    ├── trajectories/            # Golden trajectory recordings
-    ├── dashboard/               # Regression reports
-    └── passk/                   # pass^k benchmark records
+┌──────────────────────────────────────────────────────────────┐
+│                    Grok-Halo Build Loop                       │
+│                                                              │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐  │
+│  │  BUDGET  │   │   PLAN   │   │   IMPL   │   │  VERIFY  │  │
+│  │  GATE    │──▶│ pick     │──▶│ TDD +    │──▶│ checker  │──┼──▶ APPROVED?
+│  │ pre-check│   │ story    │   │ code     │   │ review   │  │
+│  └──────────┘   └──────────┘   └──────────┘   └──────────┘  │
+│                                                              │
+│        ◄────────────────────────────────────                 │
+│        │  REJECTED → revise (max 3 att.)                     │
+│                                                              │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐                 │
+│  │  BUILD   │   │  DEPLOY  │   │  CRITIC  │                 │
+│  │ compile  │──▶│ preview  │──▶│ score +  │──▶ next cycle   │
+│  │          │   │          │   │ critique  │                 │
+│  └──────────┘   └──────────┘   └──────────┘                 │
+│                                                              │
+│  Evidence → .halo/evidence/  Scores → .halo/scores/          │
+│  Trajectories → .halo/trajectories/  Log → halo-run-log.md   │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-## Skills Reference
+### Memory Architecture
 
-### halo-init — Project Initialization
-- Deep study of codebase (git log, test coverage, architecture patterns)
-- Adversarial grill: "PRD says X but codebase has Y — which wins?"
-- Risk assessment: secret scanning, CVE detection, rate limiting checks
-- Generates story backlog with testable acceptance criteria
+| Layer | File | Purpose | Read When |
+|---|---|---|---|
+| **Procedural** | `AGENTS.md` | Build/test/lint/deploy commands, subagent mappings, denied ops | Every cycle start |
+| **State** | `STATE.md` | Story backlog, deployments, cycle history, failure patterns | Every cycle start |
+| **Config** | `HALO.md` | Spend thresholds, cycle limits, denylist, model settings | Every cycle start |
+| **Budget** | `halo-budget.md` | Token caps, DoW protection, 3-cycle moving average | Every cycle start + end |
+| **Audit** | `halo-run-log.md` | Full cycle history with token costs and reasoning traces | Budget checks, debugging |
+| **Narrative** | `progress.txt` | 2-3 line summary per cycle — lightweight context bridge | Every cycle start |
+| **Evidence** | `.halo/evidence/` | Test output, deploy URLs, coverage, screenshots | Verifier approval |
+| **Scores** | `.halo/scores/` | Six-dimension per-cycle scores with warm-start directives | Critic phase, next cycle PLAN |
+| **Trajectories** | `.halo/trajectories/` | Golden step sequences + drift detection | Step planning, drift gates |
 
-*Trigger: `grok halo-init` or manually via `grok -p "$(cat .grok/skills/halo-init/skill.md)"`*
-*Allowed tools: Read, Grep, Shell, ListDir*
+## Quick Start
 
-### halo-build — Build Loop (/goal)
-The core autonomous build loop. Wrapped by `grok-halo-runner.sh`.
+### 1. Install Grok-Halo
 
-Phase 1 — Plan:
-- Economic pre-check (budget, cost trajectory, circuit breaker)
-- Warm-start: read last 3 critiques + full attempt history
-- No-progress detection: compare git state to last cycle
-- Golden trajectory check: drift >30%? PAUSE
+```bash
+git clone https://github.com/your-org/grok-halo.git ~/code/grok-halo
 
-Phase 2 — Execute:
-- TDD: write test, implement, verify
-- Sprint verification (subagent in parallel)
-- Collect evidence: GREEN_TEST, FILE_DIFF, COVERAGE_DELTA
+# Or just copy the config files into your project:
+cd /path/to/your/project
+cp -r ~/code/grok-halo/* .
+```
 
-Phase 3 — Verify (spawned subagent):
-- Independent subagent in isolated worktree
-- Collects remaining evidence
-- Returns APPROVED / NEEDS_REVISION / REJECTED
+### 2. Open Your Project in Hermes Agent
 
-*Invoked by: `grok-halo-runner.sh` or direct `grok goal "..."`*
-*Allowed tools: Shell, Edit, Read, Write, ListDir, Grep*
+Navigate to your project directory. The project can be:
+- Empty with just a `PRD.md` or design docs
+- Half-built with existing code
+- A mature codebase needing new features
 
-### halo-verify — Independent Verification
+### 3. Run Init
 
-A SPANNED subagent that:
-1. Checks acceptance criteria testability (weasel-word detection)
-2. Collects typed evidence certificates (GREEN_TEST, DEPLOY_OK, etc.)
-3. Runs multi-perspective review (functionality, security, edge cases)
-4. Returns APPROVED / NEEDS_REVISION / REJECTED
+```bash
+grok halo-init
+```
 
-*Invoked by: halo-build phase 3 via `grok spawn 1 "run halo-verify"`*
-*Allowed tools: Read, Shell, Grep, ListDir* (no Edit — read-only)
+Grok-Halo will:
+1. **Install** skill files into `.grok/skills/`
+2. **Study** your codebase — architecture, conventions, patterns, tech stack
+3. **Detect** your deployment platform (Vercel, Netlify, AWS, none, etc.)
+4. **Grill** you — ask targeted questions about requirements and constraints
+5. **Verify** prerequisites — git, package manager, env vars, deploy CLI
+6. **Generate** a user story backlog with specific, testable acceptance criteria
+7. **Fine-tune** the loop configuration based on everything it learned
+8. **Print** your todo list — exactly what you need to do before walking away
 
-### halo-triage — Daily Health
-Quick health summary: failures, pending stories, budget status.
-*Trigger: cron or manual*
+### 4. Complete Your Todo List
 
-### halo-ci-sweeper — CI Failure Detective
-Scans CI logs for patterns, correlates with recent changes.
+Grok-Halo gives you a personalized checklist. Complete it, then:
 
-### halo-handoff — Task Escalation
-When local task exceeds capacity, packages context and hands off to:
-- Grok API (`https://api.x.ai/v1`) for heavy compute
-- Another machine via SSH/Tailscale
-- A human via formatted report
+### 5. Start the Build Loop
 
-### halo-golden-trajectory — Step Recording
-Every APPROVED+DEPLOYED cycle records its step sequence. Future cycles compare against the golden path; >30% drift triggers PAUSE.
+```bash
+# Single cycle
+grok halo-build
+
+# Continuous loop (keeps going until backlog done)
+grok halo-build --continuous
+```
+
+**Walk away.** Grok-Halo builds story-by-story:
+- Runs the budget gate first (economic circuit breaker)
+- Reads the warm-start directive from the last cycle's critique
+- Writes tests first (TDD)
+- Implements the minimum code to pass
+- Runs the full test suite
+- Spawns a **separate verifier subagent** to check against acceptance criteria
+- Builds and deploys a checkpoint to your platform
+- Runs the critic (six-dimension scoring + warm-start directive)
+- Records everything in `.halo/` evidence/scores/trajectories
+- Picks the next story and repeats
+
+### 6. Watch Progress
+
+- Check your deployment platform for preview URLs appearing as stories complete
+- Check `STATE.md` for progress, escalations, and deployment history
+- Check `halo-run-log.md` for cycle history with token costs
+- Promote checkpoints to production when you're satisfied
+- Respond to escalations — the loop pauses and tells you exactly what it needs
+
+## Usage Reference
+
+| Command | What It Does |
+|---|---|
+| `grok halo-init` | Study project, grill user, generate backlog, configure loop |
+| `grok halo-build` | Run one build cycle (plan → TDD → implement → test → verify → deploy → critique) |
+| `grok halo-build --continuous` | Run build loop continuously until backlog complete |
+| `grok skill:verifier` | Run verifier subagent only (ad-hoc) |
+| `grok skill:budget` | Run economic gate pre-check only |
+| `grok skill:critic` | Run post-cycle critic only |
+| `grok halo-handoff` | Package context for cloud escalation |
+
+## Skill Reference
+
+| Skill | File | Purpose |
+|---|---|---|
+| `halo-build` | `.grok/skills/halo-build.yaml` | Main build loop |
+| `halo-verify` | `.grok/skills/halo-verify.yaml` | Maker/checker verification |
+| `halo-init` | `.grok/skills/halo-init.yaml` | First-run project study |
+| `halo-budget` | `.grok/skills/halo-budget.yaml` | Economic gate pre-check |
+| `halo-critic` | `.grok/skills/halo-critic.yaml` | Six-dimension scoring |
+| `halo-handoff` | `.grok/skills/halo-handoff.yaml` | Cloud escalation |
 
 ## Evidence Protocol
 
-Every build cycle MUST collect typed evidence certificates before APPROVED:
+Every build cycle MUST produce typed evidence certificates. See `AGENTS.md` → Evidence Protocol for the full table. Summary:
 
-```bash
-# After test run
-echo "GREEN_TEST: exit_code=$?" > .halo/evidence/test-output-S001.txt
-# After deploy
-echo "DEPLOY_OK: url=https://preview-abc.vercel.app" > .halo/evidence/deploy-S001.txt
-```
+- `GREEN_TEST` — Full test run captured to `.halo/evidence/test-output-S<NNN>.txt`
+- `DEPLOY_OK` — Preview URL captured to `.halo/evidence/deploy-S<NNN>.txt`
+- `VERIFIER_APPROVED` — Verdict recorded in run log
+- `SCORE_RECORDED` — Six-dimension score file in `.halo/scores/S<NNN>.json`
+- `GOLDEN_TRAJECTORY` — Step sequence in `.halo/trajectories/GT-<NNN>.json` (if deployed)
 
-The verifier blocks APPROVED if required certificates are missing.
+A missing evidence file = verifier blocks APPROVED. Evidence or it didn't happen.
 
 ## Safety Systems
 
-| System | What It Prevents |
-|--------|-----------------|
-| Economic circuit breaker | Unbounded cost burn (6 graduated signals) |
-| No-progress detection | Infinite loop on identical state |
-| Context window management | Token bloat across Plan→Execute→Verify phases |
-| Failure pattern tracking | Repeating known mistakes |
-| Denied operations | Accidental `rm -rf`, production pushes, denylist paths |
-| Attempt caps | 3 max per story, then human escalation |
-| Golden trajectory drift | Deviation from proven step sequences |
-| worktree isolation | Subagent can't corrupt main repo state |
+| Rail | What It Does |
+|---|---|
+| **Budget gate** | Pre-cycle economic check — denies start if spend trajectory is red |
+| **Denial-of-Wallet** | 2x normal cost for 3 consecutive cycles → emergency PAUSE |
+| **3-cycle moving average** | Rising cost trends trigger flags in critique |
+| **No-progress detection** | Identical git state between cycles → halt |
+| **Daily token cap** | 2M/day hard stop |
+| **Daily cycle cap** | 20 cycles/day hard stop |
+| **Per-story attempt cap** | 3 attempts, then escalate |
+| **Consecutive failure halt** | 2 stories fail verifier → PAUSE |
+| **Denylist enforcement** | Auth, payments, secrets, infra, migrations — always human review |
+| **Preview only** | Never deploys to production without human promotion |
+| **Kill switch** | `STATUS: PAUSED` in `STATE.md` stops everything |
+| **Trajectory drift gate** | >30% divergence from last 3 successful cycles → PAUSE |
+| **Six-dimension scoring** | Every cycle scored; weak dimensions feed forward as instructions |
+| **Failure pattern tracking** | Accumulates patterns to proactively avoid known pitfalls |
 
-## Testing Plan
+## Repository Structure
 
-### Unit Tests (Structural)
-```bash
-# Benchmark suite — scores 10 dimensions (100 pts)
-bash grok-tests/benchmark.sh /root/grok-halo
-
-# Negative tests — intentionally break things to verify benchmark discrimination
-bash scripts/bench-negative-tests.sh
+```
+grok-halo/
+├── AGENTS.md                 # Subagent mappings, evidence protocol, denied ops
+├── HALO.md                   # Configuration: spend, limits, denylist, model settings
+├── STATE.md                  # State template: backlog, cycle history, failure patterns
+├── halo-budget.md            # Budget: caps, DoW protection, moving average
+├── HALO-FIRST-CYCLE.md       # Step-by-step first cycle bootstrap guide
+├── halo-run-log.md           # Cycle history log (created by first cycle)
+├── progress.txt              # Narrative log (created by first cycle)
+├── .gitignore                # Git ignore rules
+├── README.md                 # This file
+├── .grok/skills/             # Grok Build skill files
+│   ├── halo-build.yaml
+│   ├── halo-verify.yaml
+│   ├── halo-init.yaml
+│   ├── halo-budget.yaml
+│   ├── halo-critic.yaml
+│   └── user/                 # User overrides (gitignored)
+└── .halo/                    # Evidence, scores, trajectories, worktrees
+    ├── evidence/
+    ├── scores/
+    ├── trajectories/
+    ├── insights/
+    └── worktrees/
 ```
 
-### pass^k Reliability Tests
-```bash
-# Run each scenario k times, compute pass^k
-bash halo-passk.sh --scenarios halo-scenarios/ --k 5
-```
+## Readiness Levels
 
-### Regression Detection
-```bash
-# Track benchmark scores over time
-python3 halo-regression-dashboard.py \
-  --bench-dir .halo/scores \
-  --passk-dir .halo/passk \
-  --dash-dir .halo/dashboard \
-  --report .halo/dashboard/regression-report.md \
-  --baseline-file .halo/dashboard/regression-baseline.json \
-  --mode check
-```
+| Level | Description | What's Active |
+|---|---|---|
+| **L0 — Draft** | PRD ingested, backlog generated, nothing built | — |
+| **L1 — Report** | Triage only, no building | Budget gate + critics (read-only) |
+| **L2 — Assisted** | Build + test + verify + deploy checkpoints | ✅ Current — all loops active |
+| **L3 — Unattended** | Full autonomy including PR creation and merge | Future |
 
-### Full Cycle End-to-End Test
-```bash
-# Run the full loop against the Docker sandbox project
-bash grok-halo-runner.sh --sandbox
-```
+## Comparison: Devin-Halo → Grok-Halo
 
-### A/B Workflow Comparison
-```bash
-# Test two versions of a skill against each other
-bash grok-tests/ab-interleaved-runner.sh \
-  --variant-a .grok/skills/halo-build/skill.md \
-  --variant-b .grok/skills/halo-build/skill.test.md \
-  --iterations 5
-```
-
-## MCP Integration
-
-Grok-Halo works with MCP servers for extended tooling. Example:
-
-```json
-{
-  "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/project"]
-    },
-    "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"]
-    }
-  }
-}
-```
+| Devin-Halo | Grok-Halo |
+|---|---|
+| Devin AI | Hermes Agent + Grok Build |
+| `/halo-build` workflow | `grok halo-build` skill |
+| `.devin/workflows/` | `.grok/skills/` |
+| Devin CLI | Hermes terminal + subagents |
+| IDE mode | Not needed — runs in terminal |
+| Slash commands | `grok` CLI commands |
+| Works on any LLM | Optimized for Grok Build architecture |
+| Coverage baseline rotation | Same |
+| Maker/checker split | Same — impl vs verifier subagents |
+| Six-dimension scoring | Same |
+| Golden trajectory recording | Same |
+| Session insights | Same |
+| Budget + DoW protection | Enhanced: 3-cycle moving average, cost escalation detection |
 
 ## License
 
-Apache 2.0 — see LICENSE file.
+MIT
 
----
+## Sources
 
-*Built by Gengar. For James. Evidence-first, vibe-never.* `::]`
+- [Loop Engineering — Cobus Greyling](https://github.com/cobusgreyling/loop-engineering)
+- [Loop Engineering Essay — Addy Osmani](https://addyosmani.com/blog/loop-engineering/)
+- [Devin-Halo — James Fincher](https://github.com/JamesFincher/devin-halo)

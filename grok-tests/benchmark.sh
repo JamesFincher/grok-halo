@@ -13,11 +13,10 @@ mkdir -p "$RESULTS_DIR"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 RESULT_FILE="${RESULTS_DIR}/bench-${TS}.json"
 
-pass() { echo "  ✅ [${1}pts] $2"; }
-fail() { echo "  ❌ [0pts] $2"; }
-warn() { echo "  ⚠️  [${1}pts] $3 — $2"; }
+pass()  { true; }  # silent — stdout used only for final sums
+fail()  { true; }
+warn() { true; }
 
-# D1: Grok Native Compatibility (15pts)
 score_d1() {
   local pts=0
   # AGENTS.md present
@@ -227,7 +226,7 @@ D8=$(score_d8); echo "D8  Structural Integrity:  ${D8}/10"
 D9=$(score_d9); echo "D9  Documentation:         ${D9}/5"
 D10=$(score_d10); echo "D10 Testability:          ${D10}/10"
 
-TOTAL=$((D1 + D2 + D3 + D4 + D5 + D6 + D7 + D8 + D9 + D10))
+TOTAL=$(( D1 + D2 + D3 + D4 + D5 + D6 + D7 + D8 + D9 + D10 ))
 echo ""
 echo "════════════════════════════════════════════════════"
 echo "TOTAL SCORE: ${TOTAL}/100"

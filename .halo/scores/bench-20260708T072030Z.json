@@ -1,0 +1,19 @@
+{
+  "timestamp": "20260708T072030Z",
+  "repo": "/root/grok-halo",
+  "commit": "4bd1aff",
+  "total_score": 100,
+  "max_score": 100,
+  "dimensions": {
+    "native_compat": 15,
+    "workflow_quality": 15,
+    "evidence": 10,
+    "resilience": 10,
+    "context": 10,
+    "security": 10,
+    "grok_parallel": 5,
+    "structure": 10,
+    "docs": 5,
+    "testability": 10
+  }
+}
