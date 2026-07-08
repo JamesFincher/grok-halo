@@ -36,8 +36,8 @@ while [[ $# -gt 0 ]]; do
     --k) K="$2"; shift 2 ;;
     --list)
       echo "Available scenarios:"
-      for f in "${SCENARIO_DIR}"/*.scenario "${REPO_DIR}"/halo-scenarios/*.scenario 2>/dev/null; do
-        [ -f "$f" ] && echo "  $(basename "$f" .scenario)"
+      find "${SCENARIO_DIR}" "${REPO_DIR}/halo-scenarios" -name '*.scenario' 2>/dev/null | while read -r f; do
+        echo "  $(basename "$f" .scenario)"
       done
       echo ""
       echo "Built-in: benchmark (10-dimension via benchmark.sh)"
@@ -190,15 +190,11 @@ for sf in "${SCENARIOS[@]}"; do
       run_results+='"FAIL",'; echo "  run ${i}/${K}: FAIL"
     fi
   done
-  run_results="${run_results%,}"
-  # Note: using run_results variable name for the trimmed version
-  run_results="${run_results:-]}"
-
+  run_results="${run_results%,}]"
   pass_at_k=0; [[ $passes -ge 1 ]] && pass_at_k=1
   pass_k=0;    [[ $passes -eq $K ]] && pass_k=1
   reliability=$(( passes * 100 / K ))
   echo "  -- pass@${K}=${pass_at_k}  pass^${K}=${pass_k}  reliability=${reliability}%"
-  echo ""
 
   TOTAL_SCENARIOS=$((TOTAL_SCENARIOS+1))
   TOTAL_PASS_K=$((TOTAL_PASS_K+pass_k))
