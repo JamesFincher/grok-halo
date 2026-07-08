@@ -1,0 +1,26 @@
+# Grok-Halo Repository
+dark-code/dark-hat
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Halo runtime artifacts (per-project, not repo-versioned)
+.halo/evidence/
+.halo/scores/archive/
+.halo/trajectories/archive/
+.halo/passk/
+.halo/sandbox/
+
+# User-level Grok skills (not version-controlled)
+.grok/skills/user/
+
+# OS
+.DS_Store
+Thumbs.db
