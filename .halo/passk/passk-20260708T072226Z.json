@@ -1,0 +1,9 @@
+{
+  "timestamp": "20260708T072226Z",
+  "k": 2,
+  "dry_run": 1,
+  "scenarios_run": 1,
+  "scenarios_pass_k": 1,
+  "aggregate_pass_k_pct": 100,
+  "scenarios": [{"name":"benchmark","k":2,"passes":2,"pass_at_k":1,"pass_k":1,"reliability_pct":100,"runs":["PASS","PASS"]}]
+}
