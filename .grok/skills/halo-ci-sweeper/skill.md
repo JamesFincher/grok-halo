@@ -254,7 +254,7 @@ fi
 grok goal --skill halo-ci-sweeper "Check CI for recent failures"
 
 # Cron sweep (every 15 min)
-# hermes cron create --name ci-sweeper --schedule "*/15 * * * *" \
+# cron create --name ci-sweeper --schedule "*/15 * * * *" \
 #   --skill halo-ci-sweeper "Sweep CI for failures"
 
 # Post-push auto-sweep
